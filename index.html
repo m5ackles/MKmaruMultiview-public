@@ -593,6 +593,52 @@
           <div class="small">등록된 채널의 라이브 상태는 "현재방송" 탭에서 볼 수 있어요. 종료 감지는 자동으로 저렴하게 항상 돌아가고, 위 주기는 "아직 방송 안 켠 채널"을 확인하는 빈도예요.</div>
         </div>
 
+        <div class="sec" id="clipSec" style="display:none;">
+          <h3>🎬 자동 클립 녹화 <span class="small">(PC 전용 · 검은 창만 켜져 있으면 크롬을 닫아도 동작)</span></h3>
+          <div class="row">
+            <label>자동 녹화 사용</label>
+            <div class="toggle" id="clipOn"></div>
+          </div>
+          <div class="row">
+            <label>단어 나오기 전부터<br><span class="small">감지 순간보다 앞부분도 같이 저장</span></label>
+            <select id="clipPre">
+              <option value="0">0초</option><option value="10">10초</option><option value="20">20초</option>
+              <option value="30">30초</option><option value="45">45초</option><option value="60">1분</option>
+              <option value="90">1분 30초</option><option value="120">2분</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>단어 나온 뒤 녹화 시간 (기본값)<br><span class="small">녹화 중에 또 나오면 그만큼 자동 연장</span></label>
+            <select id="clipDur">
+              <option value="30">30초</option><option value="60">1분</option><option value="120">2분</option>
+              <option value="180">3분</option><option value="300">5분</option><option value="600">10분</option>
+              <option value="1200">20분</option><option value="1800">30분</option><option value="3600">1시간</option>
+            </select>
+          </div>
+          <div class="row">
+            <input type="text" id="clipDir" placeholder="저장 폴더 (비우면 내 동영상\멀티뷰클립)" style="flex:1; min-width:0;">
+            <button id="clipDirSave">저장</button>
+            <button id="clipFolderBtn">폴더 열기</button>
+          </div>
+          <div class="small" id="clipInfo" style="margin:2px 0 6px;"></div>
+          <div class="row">
+            <input type="text" id="clipCh" list="clipChList" placeholder="방송인: 채널 URL, @핸들, 채널ID 또는 등록된 채널 이름" style="flex:1; min-width:0;">
+            <datalist id="clipChList"></datalist>
+          </div>
+          <div class="row">
+            <input type="text" id="clipWords" placeholder="채팅 단어 (쉼표로 여러 개)" style="flex:1; min-width:0;">
+            <select id="clipRuleDur">
+              <option value="0">기본 시간</option><option value="30">30초</option><option value="60">1분</option>
+              <option value="120">2분</option><option value="180">3분</option><option value="300">5분</option>
+              <option value="600">10분</option><option value="1800">30분</option>
+            </select>
+            <button id="clipAddBtn">추가</button>
+          </div>
+          <div class="presetlist" id="clipRules" style="padding-top:6px;"></div>
+          <div class="small" style="margin-top:8px;">최근 클립</div>
+          <div class="presetlist" id="clipRecent" style="padding-top:4px;"></div>
+        </div>
+
         <div class="sec">
           <h3>🔎 검색어 / 해시태그로 1회 추가</h3>
           <div class="row">
@@ -892,6 +938,7 @@ function applyWatchInfo(ch, w){
 
 // ---- SVG 아이콘 (글꼴에 없는 기호가 네모로 보이는 문제 해결) ----
 const ICON = {
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>',
   power:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>',
   play:'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>',
   pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg>',
@@ -1500,6 +1547,7 @@ function infoInnerHTML(ch){
       </div>
       <span class="ibtns">
       <span class="ibtn pinBtn${ch.pinned?' on':''}" title="${ch.pinned?'고정 풀기':'맨 앞에 고정'}">${ch.pinned?ICON.pinOn:ICON.pin}</span>
+      <span class="ibtn refreshOneBtn" title="이 화면만 새로고침 (영상 + 채팅 다시 연결)">${ICON.refresh}</span>
       <span class="ibtn chatOnlyBtn${ch.chatOnly?' on':''}" title="${ch.chatOnly?'채팅만 보기 끄기':'채팅만 보기 (영상 흐리게)'}">${ICON.chat}</span>
       <span class="ibtn peekBtn${ch.peekOff?' off':''}" title="${ch.peekOff?'채팅 미리보기 켜기 (확대 시)':'채팅 미리보기 끄기 (확대 시)'}">${ch.peekOff?ICON.noteOff:ICON.note}</span>
       <span class="ibtn soundBtn${soundId===ch.id?' on':''}" title="${soundId===ch.id?'소리 끄기':'이 화면 소리 듣기'}">${isAudible(ch)?ICON.sound:ICON.mute}</span>
@@ -1523,6 +1571,7 @@ function bindInfoListeners(info, ch){
   });
   info.querySelector('.vidOff').addEventListener('click', ()=> toggleVideo(ch));
   info.querySelector('.chatOnlyBtn').addEventListener('click', ()=> toggleChatOnly(ch));
+  info.querySelector('.refreshOneBtn').addEventListener('click', ()=> refreshOne(ch));
   info.querySelector('.peekBtn').addEventListener('click', ()=>{ ch.peekOff = !ch.peekOff; updateChatPeeks(); updateInfoPanels(); });
   info.querySelector('.pinBtn').addEventListener('click', ()=>{ ch.pinned = !ch.pinned; relayout(); });
   info.querySelector('.soundBtn').addEventListener('click', ()=>{ if(muteAll){ muteAll = false; $('#unmuteAllBtn').style.display = 'none'; } soundId = (soundId===ch.id) ? null : ch.id; applyAudio(); updateInfoPanels(); });
@@ -1565,6 +1614,17 @@ function toggleVideo(ch){
   if(v) v.innerHTML = videoAreaHTML(ch);
   updateInfoPanels();
   log(`${ch.name} 화면 ${ch.videoOff?'끔':'켬'}`);
+}
+
+// 개별 새로고침 — 그 화면의 영상만 다시 불러오고 채팅도 다시 연결 (다른 화면은 그대로)
+function refreshOne(ch){
+  const v = grid.querySelector(`.tile[data-id="${ch.id}"] .vwrap`);
+  if(v) v.innerHTML = videoAreaHTML(ch);
+  if(!ch._reconn){
+    ch._reconn = true; ch._retry = 0; ch.liveChatId = null;
+    Promise.resolve(initChatTracking(ch)).catch(()=>{}).finally(()=>{ ch._reconn = false; updateChatPeek(ch); });
+  }
+  log(`${ch.name} 새로고침`);
 }
 
 // 보이는 순서: 확대 → 고정 → 등록 순서
@@ -2070,6 +2130,90 @@ $('#addSubBtn').addEventListener('click', async ()=>{
   $('#subInput').value='';
   log(info.label+' 등록됨 — 다음 확인 주기에 라이브 여부 체크');
 });
+
+// ---- 자동 클립 녹화 (PC 전용: 실행기의 clip_recorder.py 가 실제 감시·녹화) ----
+if(LOCAL_PROXY) (()=>{
+  let cfg = null, since = 0, st = {};
+  const sec = $('#clipSec'); sec.style.display = '';
+  const post = body => fetch('/__clip', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}).then(r=>r.json());
+  const save = ()=> post({action:'save', cfg}).then(r=>{ if(!r.ok) log('클립 설정 저장 실패: '+r.error, true); }).then(poll);
+  const fmtDur = s => s>=60 ? (s%60 ? `${Math.floor(s/60)}분 ${s%60}초` : `${s/60}분`) : `${s}초`;
+  function fillChList(){
+    const seen = new Set(), dl = $('#clipChList'); dl.innerHTML = '';
+    subs.map(x=>[x.label, x.channelId]).concat(channels.filter(c=>c.channelId).map(c=>[c.channelName||c.name, c.channelId]))
+      .forEach(([l,id])=>{ if(!l || seen.has(l)) return; seen.add(l); const o=document.createElement('option'); o.value=l; o.dataset.cid=id; dl.appendChild(o); });
+  }
+  $('#clipCh').addEventListener('focus', fillChList);
+  function renderRules(){
+    const box = $('#clipRules'); box.innerHTML = '';
+    if(!cfg.rules.length){ box.innerHTML = '<div class="small">아직 규칙이 없어요. 방송인과 단어를 넣고 추가하세요.</div>'; return; }
+    cfg.rules.forEach(r=>{
+      const w = (st.watchers||{})[r.channelId] || {};
+      const state = !cfg.enabled ? '꺼짐' : (w.state || '대기');
+      const col = state==='녹화중' ? 'var(--spike)' : (state==='방송중' ? 'var(--good, var(--signal))' : 'var(--muted)');
+      const row = document.createElement('div'); row.className = 'preset';
+      row.innerHTML = `<span title="${esc(r.words.join(', '))}"><b>${esc(r.label)}</b> · ${esc(r.words.join(', '))} · ${fmtDur(r.duration||cfg.duration)}</span>`+
+        `<em style="font-style:normal; font-size:11px; color:${col}; white-space:nowrap;">${state==='녹화중'?'● ':''}${state}${w.quality&&state!=='대기'?' '+esc(w.quality):''}</em>`+
+        `<button class="cTest" title="지금 바로 녹화 (시험용)">지금 녹화</button><button class="cDel">✕</button>`;
+      row.querySelector('.cTest').onclick = ()=> post({action:'test', channelId:r.channelId}).then(x=>{ if(!x.ok) log(`${r.label}: ${x.error}`, true); poll(); });
+      row.querySelector('.cDel').onclick = ()=>{ if(!confirm(`${r.label} · ${r.words.join(', ')} 규칙을 지울까요?`)) return; cfg.rules = cfg.rules.filter(x=>x!==r); save(); renderRules(); };
+      box.appendChild(row);
+    });
+  }
+  function renderRecent(){
+    const box = $('#clipRecent'); box.innerHTML = '';
+    (st.recent||[]).forEach(c=>{
+      const row = document.createElement('div'); row.className = 'preset';
+      const t = new Date(c.t*1000).toLocaleString('ko-KR',{month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false});
+      row.innerHTML = `<span title="${esc(c.file)}">${t} · <b>${esc(c.label)}</b> · '${esc(c.word)}' · ${fmtDur(c.secs)}</span>`;
+      box.appendChild(row);
+    });
+    if(!(st.recent||[]).length) box.innerHTML = '<div class="small">아직 저장된 클립이 없어요.</div>';
+  }
+  async function poll(){
+    try{
+      st = await (await fetch('/__clip?since='+since)).json();
+      if(st.off){ sec.querySelector('#clipInfo').textContent = '⚠ 실행기에 녹화 모듈(clip_recorder.py)이 없어요.'; return; }
+      if(!cfg){   // 처음 한 번만 화면에 채움
+        cfg = st.cfg;
+        $('#clipOn').classList.toggle('on', !!cfg.enabled);
+        $('#clipPre').value = String(cfg.preroll); $('#clipDur').value = String(cfg.duration);
+        $('#clipDir').value = cfg.outdir || '';
+      }
+      $('#clipInfo').textContent = `저장 위치: ${st.outdir} · ${st.ffmpeg?'.mp4':'.ts'} + 채팅 자막(.ass) · 화질: 가장 좋은 화질 자동`;
+      (st.events||[]).forEach(e=>{
+        if(since) log('🎬 '+e.text, e.err);
+        if(since && e.notify) notify('🎬 자동 클립', e.text, 'clip:'+e.id, 0);
+      });
+      since = st.lastEvent || since;
+      renderRules(); renderRecent();
+    }catch(e){ $('#clipInfo').textContent = '⚠ 실행기와 연결 안 됨 — 검은 창(멀티뷰_실행.bat)을 다시 켜주세요.'; }
+  }
+  $('#clipOn').addEventListener('click', ()=>{ if(!cfg) return; cfg.enabled = !cfg.enabled; $('#clipOn').classList.toggle('on', cfg.enabled); save(); });
+  $('#clipPre').addEventListener('change', e=>{ if(!cfg) return; cfg.preroll = parseInt(e.target.value); save(); });
+  $('#clipDur').addEventListener('change', e=>{ if(!cfg) return; cfg.duration = parseInt(e.target.value); save(); });
+  $('#clipDirSave').addEventListener('click', ()=>{ if(!cfg) return; cfg.outdir = $('#clipDir').value.trim(); save(); log('🎬 클립 저장 폴더 변경'); });
+  $('#clipFolderBtn').addEventListener('click', ()=> post({action:'folder'}));
+  $('#clipAddBtn').addEventListener('click', async ()=>{
+    if(!cfg) return;
+    const who = $('#clipCh').value.trim();
+    const words = $('#clipWords').value.split(',').map(x=>x.trim()).filter(Boolean);
+    if(!who || !words.length){ alert('방송인과 단어를 둘 다 넣어주세요.'); return; }
+    let info = null;
+    const opt = [...$('#clipChList').options].find(o=>o.value===who);
+    if(opt) info = {channelId:opt.dataset.cid, label:who};
+    else { try{ info = await resolveChannel(who); }catch(e){ log('채널 조회 오류: '+e.message, true); return; } }
+    if(!info){ log('채널을 찾을 수 없음: '+who, true); return; }
+    const dur = parseInt($('#clipRuleDur').value)||0;
+    const same = cfg.rules.find(r=> r.channelId===info.channelId && (r.duration||0)===dur);
+    if(same) same.words = [...new Set(same.words.concat(words))];
+    else cfg.rules.push({id: info.channelId+'_'+Date.now(), channelId:info.channelId, label:info.label, words, duration:dur, on:true});
+    $('#clipWords').value = ''; $('#clipCh').value = '';
+    log(`🎬 자동 클립 규칙: ${info.label} · ${words.join(', ')}`);
+    save();
+  });
+  poll(); setInterval(poll, 4000);
+})();
 
 async function checkSubLive(sub){
   try{
